@@ -35,6 +35,8 @@ import {
   notifyIncidenciaActualizada,
   notifyDocumentoNuevo,
 } from "./emailNotifications";
+import { resolveAirtablePropietarioId } from "./helpers";
+import { generatePaymentSummaryPDF } from "./pdfGenerator";
 
 // ─── Admin guard ──────────────────────────────────────────────────────────────
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
@@ -44,22 +46,7 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
-// ─── Helper: resolve Airtable propietario ID for current user ─────────────────
-async function resolveAirtablePropietarioId(userId: number, userEmail?: string | null): Promise<string | null> {
-  const db = await getDb();
-  if (!db) return null;
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  if (user?.airtablePropietarioId) return user.airtablePropietarioId;
-  // Try to find by email in Airtable
-  if (userEmail) {
-    const propietario = await getPropietarioByEmail(userEmail).catch(() => null);
-    if (propietario) {
-      await db.update(users).set({ airtablePropietarioId: propietario.id }).where(eq(users.id, userId));
-      return propietario.id;
-    }
-  }
-  return null;
-}
+
 
 export const appRouter = router({
   system: systemRouter,
@@ -319,6 +306,31 @@ export const appRouter = router({
       if (!propietarioId) return [];
       return getPagosByPropietario(propietarioId);
     }),
+
+    exportPDF: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role === "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      const propietarioId = await resolveAirtablePropietarioId(ctx.user.id, ctx.user.email);
+      if (!propietarioId) throw new TRPCError({ code: "BAD_REQUEST" });
+      const [propiedades, pagos] = await Promise.all([
+        getPropiedades(propietarioId).catch(() => []),
+        getPagosByPropietario(propietarioId).catch(() => []),
+      ]);
+      const summary = {
+        totalPagado: pagos.filter((p) => p.estado === "Pagado").reduce((sum, p) => sum + (p.importe || 0), 0),
+        totalPendiente: pagos.filter((p) => p.estado === "Pendiente").reduce((sum, p) => sum + (p.importe || 0), 0),
+        totalRetrasado: pagos.filter((p) => p.estado === "Retrasado").reduce((sum, p) => sum + (p.importe || 0), 0),
+        totalGeneral: pagos.reduce((sum, p) => sum + (p.importe || 0), 0),
+      };
+      const pdfBuffer = await generatePaymentSummaryPDF({
+        ownerName: ctx.user.name || "Propietario",
+        ownerEmail: ctx.user.email || undefined,
+        generatedDate: new Date(),
+        properties: propiedades.map((p) => ({ idLegible: p.idLegible, direccion: p.direccion, municipio: p.municipioNombre })),
+        payments: pagos.map((p) => ({ concepto: p.concepto || "Pago", propiedadNombre: p.propiedadNombre || "Propiedad", importe: p.importe || 0, estado: p.estado || "Desconocido", fechaVencimiento: p.fechaVencimiento, fechaPago: p.fechaPago })),
+        summary,
+      });
+      return { filename: `Resumen_Pagos_${new Date().toISOString().split("T")[0]}.pdf`, base64: pdfBuffer.toString("base64") };
+    }),
   }),
 
   // ─── Notifications ─────────────────────────────────────────────────────────
@@ -385,3 +397,4 @@ export const appRouter = router({
 });
 
 export type AppRouter = typeof appRouter;
+

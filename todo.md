@@ -42,3 +42,10 @@
 - [x] Automated email notifications wired
 - [x] Vitest tests written (15 tests passing)
 - [x] Checkpoint saved and delivered
+
+
+## Phase 8: PDF Export
+- [x] Server endpoint to generate PDF payment summary
+- [x] Client button to download PDF in Pagos screen
+- [x] PDF includes owner info, property list, payment summary, and detailed table
+- [x] Test PDF generation

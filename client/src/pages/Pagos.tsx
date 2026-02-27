@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
+import { PagosExportButton } from "./PagosExport";
 
 export default function Pagos() {
   return (
@@ -45,11 +46,14 @@ function PagosContent() {
   return (
     <div className="space-y-6 max-w-4xl">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Pagos</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Resumen de todos los pagos asociados a sus propiedades.
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Pagos</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Resumen de todos los pagos asociados a sus propiedades.
+          </p>
+        </div>
+        <PagosExportButton />
       </div>
 
       {/* Summary cards */}
