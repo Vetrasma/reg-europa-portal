@@ -4,34 +4,49 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import AdminConfiguracion from "./pages/AdminConfiguracion";
+import AdminPropiedades from "./pages/AdminPropiedades";
+import Documentos from "./pages/Documentos";
 import Home from "./pages/Home";
+import Incidencias from "./pages/Incidencias";
+import Notificaciones from "./pages/Notificaciones";
+import Pagos from "./pages/Pagos";
+import PropiedadDetalle from "./pages/PropiedadDetalle";
+import ReportarIncidencia from "./pages/ReportarIncidencia";
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
+      {/* Main dashboard */}
+      <Route path="/" component={Home} />
+
+      {/* Property routes */}
+      <Route path="/propiedad/:id" component={PropiedadDetalle} />
+      <Route path="/propiedad/:id/documentos" component={Documentos} />
+      <Route path="/propiedad/:id/reportar-incidencia" component={ReportarIncidencia} />
+
+      {/* Owner routes */}
+      <Route path="/pagos" component={Pagos} />
+      <Route path="/incidencias" component={Incidencias} />
+      <Route path="/notificaciones" component={Notificaciones} />
+
+      {/* Admin routes */}
+      <Route path="/admin/propiedades" component={AdminPropiedades} />
+      <Route path="/admin/configuracion" component={AdminConfiguracion} />
+
+      {/* Fallback */}
+      <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
-          <Toaster />
+          <Toaster richColors position="top-right" />
           <Router />
         </TooltipProvider>
       </ThemeProvider>

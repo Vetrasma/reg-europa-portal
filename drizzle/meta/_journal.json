@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "mysql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1772227236226,
+      "tag": "0000_majestic_dragon_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1772227387369,
+      "tag": "0001_simple_expediter",
+      "breakpoints": true
+    }
+  ]
 }
